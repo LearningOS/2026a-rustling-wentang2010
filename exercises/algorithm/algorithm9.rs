@@ -1,8 +1,7 @@
 /*
-	heap
-	This question requires you to implement a binary heap function
+    heap
+    This question requires you to implement a binary heap function
 */
-// I AM NOT DONE
 
 use std::cmp::Ord;
 use std::default::Default;
@@ -18,7 +17,7 @@ where
 
 impl<T> Heap<T>
 where
-    T: Default,
+    T: Default + Copy,
 {
     pub fn new(comparator: fn(&T, &T) -> bool) -> Self {
         Self {
@@ -37,7 +36,24 @@ where
     }
 
     pub fn add(&mut self, value: T) {
-        //TODO
+        self.count += 1;
+        self.items.push(value);
+        let mut index = self.count;
+        loop {
+            let parent_idx = self.parent_idx(index);
+            if parent_idx == 0 {
+                break;
+            }
+
+            let parent = self.items[parent_idx];
+            if !(self.comparator)(&parent, &value) {
+                self.items[parent_idx] = value;
+                self.items[index] = parent;
+                index = parent_idx;
+            } else {
+                break;
+            }
+        }
     }
 
     fn parent_idx(&self, idx: usize) -> usize {
@@ -57,14 +73,26 @@ where
     }
 
     fn smallest_child_idx(&self, idx: usize) -> usize {
-        //TODO
-		0
+        let lidx = self.left_child_idx(idx);
+
+        if lidx + 1 > self.count {
+            return lidx;
+        }
+        let l = &self.items[lidx];
+
+        let r = &self.items[lidx + 1];
+
+        if !(self.comparator)(l, r) {
+            return lidx + 1;
+        } else {
+            return lidx;
+        }
     }
 }
 
 impl<T> Heap<T>
 where
-    T: Default + Ord,
+    T: Default + Ord + Copy,
 {
     /// Create a new MinHeap
     pub fn new_min() -> Self {
@@ -79,13 +107,37 @@ where
 
 impl<T> Iterator for Heap<T>
 where
-    T: Default,
+    T: Default + Copy,
 {
     type Item = T;
 
     fn next(&mut self) -> Option<T> {
-        //TODO
-		None
+        if self.is_empty() {
+            return None;
+        }
+
+        let n = self.items[1];
+        self.items[1] = self.items.remove(self.count);
+        self.count -= 1;
+        let mut index = 1;
+        loop {
+            if !self.children_present(index) {
+                break;
+            }
+
+            let smallest_child = self.smallest_child_idx(index);
+            let p = self.items[index];
+            let c = self.items[smallest_child];
+            if !(self.comparator)(&p, &c) {
+                self.items[index] = c;
+                self.items[smallest_child] = p;
+                index = smallest_child;
+            } else {
+                break;
+            }
+        }
+
+        Some(n)
     }
 }
 
@@ -95,7 +147,7 @@ impl MinHeap {
     #[allow(clippy::new_ret_no_self)]
     pub fn new<T>() -> Heap<T>
     where
-        T: Default + Ord,
+        T: Default + Ord + Copy,
     {
         Heap::new(|a, b| a < b)
     }
@@ -107,7 +159,7 @@ impl MaxHeap {
     #[allow(clippy::new_ret_no_self)]
     pub fn new<T>() -> Heap<T>
     where
-        T: Default + Ord,
+        T: Default + Ord + Copy,
     {
         Heap::new(|a, b| a > b)
     }
